@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>Hagakino - はがきメモアプリ</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      background: #f3f4f6;
+      display: flex;
+      min-height: 100vh;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 900px;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+      padding: 24px;
+      display: grid;
+      gap: 24px;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    }
+
+    @media (max-width: 720px) {
+      .app {
+        grid-template-columns: 1fr;
+        border-radius: 0;
+        min-height: 100vh;
+      }
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 1.6rem;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: #6b7280;
+      margin-bottom: 16px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #374151;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      background: #f9fafb;
+    }
+
+    input:focus,
+    textarea:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+      background: #ffffff;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 120px;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      justify-content: flex-end;
+    }
+
+    button {
+      border: none;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      background: #3b82f6;
+      color: white;
+      font-weight: 600;
+      box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.1s ease;
+    }
+
+    button.secondary {
+      background: #e5e7eb;
+      color: #374151;
+      box-shadow: none;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(59, 130, 246, 0.35);
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: 0 2px 6px rgba(59, 130, 246, 0.25);
+      opacity: 0.9;
+    }
+
+    .postcard {
+      border-radius: 16px;
+      border: 2px solid #e5e7eb;
+      padding: 16px;
+      background: repeating-linear-gradient(
+          -45deg,
+          #fee2e2,
+          #fee2e2 8px,
+          #dbeafe 8px,
+          #dbeafe 16px
+        ),
+        #ffffff;
+      background-origin: border-box;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .postcard-inner {
+      position: relative;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 14px 14px 12px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      gap: 12px;
+      border: 1px solid #e5e7eb;
+    }
+
+    @media (max-width: 720px) {
+      .postcard-inner {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .message-preview {
+      font-size: 0.9rem;
+      color: #111827;
+      white-space: pre-wrap;
+    }
+
+    .message-placeholder {
+      color: #9ca3af;
+      font-style: italic;
+    }
+
+    .address-area {
+      font-size: 0.8rem;
+      color: #111827;
+      border-left: 1px dashed #e5e7eb;
+      padding-left: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    @media (max-width: 720px) {
+      .address-area {
+        border-left: none;
+        border-top: 1px dashed #e5e7eb;
+        padding-left: 0;
+        padding-top: 8px;
+      }
+    }
+
+    .to-label {
+      font-size: 0.7rem;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 2px;
+    }
+
+    .to-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .to-address {
+      margin-top: 4px;
+      white-space: pre-wrap;
+    }
+
+    .stamp {
+      align-self: flex-start;
+      margin-left: auto;
+      border-radius: 8px;
+      border: 1px dashed #9ca3af;
+      padding: 4px 8px;
+      font-size: 0.7rem;
+      text-align: center;
+      color: #6b7280;
+    }
+
+    .badge {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      background: #f97316;
+      color: white;
+      font-size: 0.7rem;
+      padding: 4px 8px;
+      border-radius: 999px;
+      box-shadow: 0 4px 10px rgba(249, 115, 22, 0.35);
+    }
+
+    .footer-note {
+      font-size: 0.75rem;
+      color: #9ca3af;
+      margin-top: 8px;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section>
+      <h1>Hagakino ✉️</h1>
+      <div class="subtitle">Webブラウザで試すミニはがき作成アプリ</div>
+
+      <div class="field">
+        <label for="toName">宛名（名前）</label>
+        <input
+          id="toName"
+          type="text"
+          placeholder="例：山田 太郎 様"
+        />
+      </div>
+
+      <div class="field">
+        <label for="toAddress">住所</label>
+        <textarea
+          id="toAddress"
+          placeholder="例：〒100-0000&#10;東京都千代田区〇〇1-2-3"
+        ></textarea>
+      </div>
+
+      <div class="field">
+        <label for="message">メッセージ</label>
+        <textarea
+          id="message"
+          placeholder="ここにメッセージを書いてください"
+        ></textarea>
+      </div>
+
+      <div class="btn-row">
+        <button class="secondary" id="clearBtn">リセット</button>
+        <button id="sampleBtn">サンプル文を入れる</button>
+      </div>
+    </section>
+
+    <section>
+      <div class="postcard">
+        <div class="badge">Preview</div>
+        <div class="postcard-inner">
+          <div class="message-preview" id="messagePreview">
+            <span class="message-placeholder">
+              メッセージを入力すると、ここにプレビューされます。
+            </span>
+          </div>
+          <div class="address-area">
+            <div>
+              <div class="to-label">To</div>
+              <div class="to-name" id="previewName">（宛名未入力）</div>
+              <div class="to-address" id="previewAddress">
+                住所を入力するとここに表示されます。
+              </div>
+            </div>
+            <div class="stamp">
+              HAGAKINO<br />
+              VIRTUAL STAMP
+            </div>
+          </div>
+        </div>
+        <div class="footer-note">※まだサーバー保存などはしていません</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const toNameInput = document.getElementById("toName");
+    const toAddressInput = document.getElementById("toAddress");
+    const messageInput = document.getElementById("message");
+
+    const previewName = document.getElementById("previewName");
+    const previewAddress = document.getElementById("previewAddress");
+    const messagePreview = document.getElementById("messagePreview");
+
+    const clearBtn = document.getElementById("clearBtn");
+    const sampleBtn = document.getElementById("sampleBtn");
+
+    function updatePreview() {
+      const name = toNameInput.value.trim();
+      const address = toAddressInput.value.trim();
+      const message = messageInput.value.trim();
+
+      previewName.textContent = name || "（宛名未入力）";
+      previewAddress.textContent =
+        address || "住所を入力するとここに表示されます。";
+
+      if (message) {
+        messagePreview.textContent = message;
+        messagePreview.classList.remove("message-placeholder");
+      } else {
+        messagePreview.textContent =
+          "メッセージを入力すると、ここにプレビューされます。";
+        messagePreview.classList.add("message-placeholder");
+      }
+    }
+
+    toNameInput.addEventListener("input", updatePreview);
+    toAddressInput.addEventListener("input", updatePreview);
+    messageInput.addEventListener("input", updatePreview);
+
+    clearBtn.addEventListener("click", () => {
+      toNameInput.value = "";
+      toAddressInput.value = "";
+      messageInput.value = "";
+      updatePreview();
+    });
+
+    sampleBtn.addEventListener("click", () => {
+      toNameInput.value = "村上 穣 様";
+      toAddressInput.value = "〒999-9999\n山形県米沢市〇〇町1-2-3";
+      messageInput.value =
+        "いつもありがとうございます。\nWebアプリ「Hagakino」のテストはがきです！";
+      updatePreview();
+    });
+
+    updatePreview();
+  </script>
+</body>
+</html>
