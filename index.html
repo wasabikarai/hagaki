@@ -2,8 +2,17 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <title>Hagakino - はがきメモアプリ</title>
+  <title>Hagakino - はがき一括プレビュー</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- 筆文字っぽい日本語フォント（Google Fonts） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&display=swap"
+    rel="stylesheet"
+  />
+
   <style>
     * {
       box-sizing: border-box;
@@ -22,7 +31,7 @@
 
     .app {
       width: 100%;
-      max-width: 900px;
+      max-width: 980px;
       background: #ffffff;
       border-radius: 16px;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
@@ -59,7 +68,7 @@
       margin-bottom: 4px;
     }
 
-    input,
+    input[type="file"],
     textarea {
       width: 100%;
       padding: 8px 10px;
@@ -71,7 +80,7 @@
       background: #f9fafb;
     }
 
-    input:focus,
+    input[type="file"]:focus,
     textarea:focus {
       border-color: #3b82f6;
       box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
@@ -84,7 +93,28 @@
     }
 
     .field {
-      margin-bottom: 12px;
+      margin-bottom: 14px;
+    }
+
+    .helper {
+      font-size: 0.75rem;
+      color: #6b7280;
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .status-line {
+      font-size: 0.8rem;
+      color: #374151;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    .status-line span {
+      white-space: nowrap;
     }
 
     .btn-row {
@@ -92,6 +122,7 @@
       gap: 8px;
       margin-top: 8px;
       justify-content: flex-end;
+      flex-wrap: wrap;
     }
 
     button {
@@ -113,12 +144,19 @@
       box-shadow: none;
     }
 
-    button:hover {
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+      box-shadow: none;
+      transform: none;
+    }
+
+    button:hover:not(:disabled) {
       transform: translateY(-1px);
       box-shadow: 0 6px 14px rgba(59, 130, 246, 0.35);
     }
 
-    button:active {
+    button:active:not(:disabled) {
       transform: translateY(0);
       box-shadow: 0 2px 6px rgba(59, 130, 246, 0.25);
       opacity: 0.9;
@@ -128,40 +166,86 @@
       border-radius: 16px;
       border: 2px solid #e5e7eb;
       padding: 16px;
+      background: #ffffff;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .postcard-bg {
+      position: absolute;
+      inset: 0;
       background: repeating-linear-gradient(
           -45deg,
           #fee2e2,
           #fee2e2 8px,
           #dbeafe 8px,
           #dbeafe 16px
-        ),
-        #ffffff;
-      background-origin: border-box;
-      position: relative;
-      overflow: hidden;
+        );
+      opacity: 0.35;
+      pointer-events: none;
     }
 
     .postcard-inner {
       position: relative;
-      background: #ffffff;
+      background: #ffffffcc;
       border-radius: 12px;
-      padding: 14px 14px 12px;
-      display: grid;
-      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-      gap: 12px;
+      padding: 10px 10px 8px;
       border: 1px solid #e5e7eb;
     }
 
+    .side-titles {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      font-size: 0.75rem;
+      color: #6b7280;
+      margin-bottom: 4px;
+    }
+
+    .side-titles div {
+      text-align: center;
+    }
+
+    .sides {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
     @media (max-width: 720px) {
-      .postcard-inner {
+      .side-titles,
+      .sides {
         grid-template-columns: 1fr;
       }
     }
 
-    .message-preview {
-      font-size: 0.9rem;
-      color: #111827;
-      white-space: pre-wrap;
+    .side {
+      background: #fff;
+      border-radius: 10px;
+      border: 1px solid #e5e7eb;
+      padding: 8px;
+      min-height: 200px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* 裏面（文面） */
+    .back-message-area {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 4px;
+    }
+
+    .vertical-text {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      font-family: "Yuji Syuku", "Hiragino Mincho ProN", "Yu Mincho", serif;
+      line-height: 1.8;
+      font-size: 1rem;
+      white-space: pre-wrap; /* ← 改行をそのまま反映 */
     }
 
     .message-placeholder {
@@ -169,52 +253,94 @@
       font-style: italic;
     }
 
-    .address-area {
+    .back-footer {
+      font-size: 0.7rem;
+      color: #9ca3af;
+      text-align: right;
+      margin-top: 4px;
+    }
+
+    /* 表面（宛名） */
+    .postcode-area {
+      display: flex;
+      justify-content: flex-end;
+      gap: 3px;
+      margin-bottom: 6px;
+    }
+
+    .postcode-label {
+      font-size: 0.65rem;
+      color: #6b7280;
+      align-self: flex-end;
+      margin-right: 4px;
+    }
+
+    .postcode-box {
+      width: 16px;
+      height: 20px;
+      border: 1px solid #9ca3af;
+      border-radius: 2px;
       font-size: 0.8rem;
-      color: #111827;
-      border-left: 1px dashed #e5e7eb;
-      padding-left: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Menlo", "SF Mono", monospace;
+    }
+
+    .front-main {
+      display: flex;
+      flex-direction: row-reverse;
+      justify-content: space-between;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .front-address-block {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding-right: 4px;
+    }
+
+    .front-address-text {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      font-family: "Yuji Syuku", "Hiragino Mincho ProN", "Yu Mincho", serif;
+      line-height: 1.8;
+      font-size: 0.9rem;
+      white-space: pre-wrap; /* ← 改行をそのまま反映 */
+    }
+
+    .front-meta {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      font-size: 0.75rem;
+      color: #4b5563;
     }
 
-    @media (max-width: 720px) {
-      .address-area {
-        border-left: none;
-        border-top: 1px dashed #e5e7eb;
-        padding-left: 0;
-        padding-top: 8px;
-      }
-    }
-
-    .to-label {
-      font-size: 0.7rem;
-      color: #6b7280;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      margin-bottom: 2px;
-    }
-
-    .to-name {
-      font-size: 0.95rem;
+    .front-name {
+      font-size: 1rem;
       font-weight: 700;
+      margin-bottom: 4px;
     }
 
-    .to-address {
-      margin-top: 4px;
-      white-space: pre-wrap;
+    /* 表面は「名前＋住所だけ」にする */
+    #frontJob,
+    #frontHistory {
+      display: none;
     }
 
     .stamp {
       align-self: flex-start;
-      margin-left: auto;
       border-radius: 8px;
       border: 1px dashed #9ca3af;
       padding: 4px 8px;
       font-size: 0.7rem;
       text-align: center;
       color: #6b7280;
+      margin-top: 6px;
     }
 
     .badge {
@@ -230,10 +356,16 @@
     }
 
     .footer-note {
+      position: relative;
       font-size: 0.75rem;
       color: #9ca3af;
       margin-top: 8px;
       text-align: right;
+    }
+
+    .current-person-label {
+      font-size: 0.8rem;
+      color: #4b5563;
     }
   </style>
 </head>
@@ -241,118 +373,280 @@
   <main class="app">
     <section>
       <h1>Hagakino ✉️</h1>
-      <div class="subtitle">Webブラウザで試すミニはがき作成アプリ</div>
-
-      <div class="field">
-        <label for="toName">宛名（名前）</label>
-        <input
-          id="toName"
-          type="text"
-          placeholder="例：山田 太郎 様"
-        />
+      <div class="subtitle">
+        CSVからまとめてはがきプレビュー（全員共通メッセージ・表裏表示）
       </div>
 
       <div class="field">
-        <label for="toAddress">住所</label>
+        <label for="templateMessage">メッセージ（全員共通・縦書き）</label>
         <textarea
-          id="toAddress"
-          placeholder="例：〒100-0000&#10;東京都千代田区〇〇1-2-3"
+          id="templateMessage"
+          placeholder="ここに全員共通のメッセージを書いてください"
         ></textarea>
+        <div class="helper">
+          ※ここに入力した内容が、読み込んだ全員のはがきの「裏面」に使われます。<br />
+          ※改行もそのまま反映され、縦書きで表示されます。
+        </div>
       </div>
 
       <div class="field">
-        <label for="message">メッセージ</label>
-        <textarea
-          id="message"
-          placeholder="ここにメッセージを書いてください"
-        ></textarea>
+        <label for="csvInput">宛先CSVファイル（100人分など）</label>
+        <input id="csvInput" type="file" accept=".csv" />
+        <div class="helper">
+          1行目の例：<br />
+          名前,職業,住所,昨年,一昨年,三年前<br />
+          2行目以降に各人の情報を入れてください。昨年〜三年前は「1」で受取、「0」または空欄で未受取として表示します。<br />
+          住所に「〒123-4567」または「123-4567」が含まれていれば、郵便番号マスに自動表示されます。
+        </div>
+        <div class="status-line">
+          <span id="recordStatus">CSVはまだ読み込まれていません。</span>
+          <span id="currentPerson" class="current-person-label"></span>
+        </div>
       </div>
 
       <div class="btn-row">
-        <button class="secondary" id="clearBtn">リセット</button>
-        <button id="sampleBtn">サンプル文を入れる</button>
+        <button class="secondary" id="prevBtn" disabled>前の人</button>
+        <button class="secondary" id="nextBtn" disabled>次の人</button>
       </div>
     </section>
 
     <section>
       <div class="postcard">
+        <div class="postcard-bg"></div>
         <div class="badge">Preview</div>
         <div class="postcard-inner">
-          <div class="message-preview" id="messagePreview">
-            <span class="message-placeholder">
-              メッセージを入力すると、ここにプレビューされます。
-            </span>
+          <div class="side-titles">
+            <div>裏面（文面）</div>
+            <div>表面（宛名）</div>
           </div>
-          <div class="address-area">
-            <div>
-              <div class="to-label">To</div>
-              <div class="to-name" id="previewName">（宛名未入力）</div>
-              <div class="to-address" id="previewAddress">
-                住所を入力するとここに表示されます。
+          <div class="sides">
+            <!-- 裏面 -->
+            <div class="side back-side">
+              <div class="back-message-area">
+                <div
+                  class="vertical-text message-placeholder"
+                  id="messagePreview"
+                >
+                  メッセージを入力すると、ここに縦書きでプレビューされます。
+                </div>
+              </div>
+              <div class="back-footer">※文面イメージ（印刷位置の目安です）</div>
+            </div>
+
+            <!-- 表面 -->
+            <div class="side front-side">
+              <div class="postcode-area">
+                <span class="postcode-label">〒</span>
+                <span class="postcode-box" data-digit="0"></span>
+                <span class="postcode-box" data-digit="1"></span>
+                <span class="postcode-box" data-digit="2"></span>
+                <span class="postcode-box" data-digit="3"></span>
+                <span class="postcode-box" data-digit="4"></span>
+                <span class="postcode-box" data-digit="5"></span>
+                <span class="postcode-box" data-digit="6"></span>
+              </div>
+
+              <div class="front-main">
+                <div class="front-address-block">
+                  <div class="front-address-text" id="frontAddress">
+                    住所を入力するとここに縦書きで表示されます。
+                  </div>
+                </div>
+
+                <div class="front-meta">
+                  <div>
+                    <div class="front-name" id="frontName">（名前未設定）</div>
+                    <div id="frontJob">職業：ここに表示されます。</div>
+                  </div>
+                  <div>
+                    <div class="front-history" id="frontHistory">
+                      昨年：― ／ 2年前：― ／ 3年前：―
+                    </div>
+                    <div class="stamp">
+                      HAGAKINO<br />
+                      VIRTUAL STAMP
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
-            <div class="stamp">
-              HAGAKINO<br />
-              VIRTUAL STAMP
-            </div>
+            <!-- /front-side -->
           </div>
         </div>
-        <div class="footer-note">※まだサーバー保存などはしていません</div>
+        <div class="footer-note">
+          ※データはすべてブラウザ内で処理され、サーバーには送信されません。
+        </div>
       </div>
     </section>
   </main>
 
   <script>
-    const toNameInput = document.getElementById("toName");
-    const toAddressInput = document.getElementById("toAddress");
-    const messageInput = document.getElementById("message");
+    const templateMessage = document.getElementById("templateMessage");
+    const csvInput = document.getElementById("csvInput");
 
-    const previewName = document.getElementById("previewName");
-    const previewAddress = document.getElementById("previewAddress");
+    const recordStatus = document.getElementById("recordStatus");
+    const currentPersonLabel = document.getElementById("currentPerson");
+
     const messagePreview = document.getElementById("messagePreview");
+    const frontName = document.getElementById("frontName");
+    const frontJob = document.getElementById("frontJob");
+    const frontAddress = document.getElementById("frontAddress");
+    const frontHistory = document.getElementById("frontHistory");
+    const postcodeBoxes = document.querySelectorAll(".postcode-box");
 
-    const clearBtn = document.getElementById("clearBtn");
-    const sampleBtn = document.getElementById("sampleBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
 
-    function updatePreview() {
-      const name = toNameInput.value.trim();
-      const address = toAddressInput.value.trim();
-      const message = messageInput.value.trim();
+    let recipients = [];
+    let currentIndex = 0;
 
-      previewName.textContent = name || "（宛名未入力）";
-      previewAddress.textContent =
-        address || "住所を入力するとここに表示されます。";
+    // ヘッダー名から列番号を探すユーティリティ
+    function indexOfHeader(headers, jpName, fallbackIndex) {
+      const i = headers.indexOf(jpName);
+      return i >= 0 ? i : fallbackIndex;
+    }
 
-      if (message) {
-        messagePreview.textContent = message;
+    function toHistoryMark(value) {
+      const v = (value || "").trim();
+      if (!v) return "―";
+      const yesValues = ["1", "true", "TRUE", "はい", "◯", "○", "o", "O"];
+      return yesValues.includes(v) ? "○" : "×";
+    }
+
+    function parseCsv(text) {
+      const lines = text.split(/\r?\n/).filter((l) => l.trim() !== "");
+      if (lines.length === 0) return [];
+
+      const headerCols = lines[0].split(",");
+      const nameIdx = indexOfHeader(headerCols, "名前", 0);
+      const jobIdx = indexOfHeader(headerCols, "職業", 1);
+      const addrIdx = indexOfHeader(headerCols, "住所", 2);
+      const lastIdx = indexOfHeader(headerCols, "昨年", 3);
+      const twoIdx = indexOfHeader(headerCols, "一昨年", 4);
+      const threeIdx = indexOfHeader(headerCols, "三年前", 5);
+
+      function get(cols, idx) {
+        return idx != null && idx < cols.length ? (cols[idx] || "").trim() : "";
+      }
+
+      const rows = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(",");
+        if (cols.length === 0 || cols.join("").trim() === "") continue;
+
+        rows.push({
+          name: get(cols, nameIdx),
+          job: get(cols, jobIdx),
+          address: get(cols, addrIdx),
+          lastYear: get(cols, lastIdx),
+          twoYearsAgo: get(cols, twoIdx),
+          threeYearsAgo: get(cols, threeIdx),
+        });
+      }
+      return rows;
+    }
+
+    function extractPostalDigits(address) {
+      if (!address) return "";
+      // 〒123-4567 / 123-4567 / 1234567 のいずれかを探す
+      const m = address.match(/(\d{3})-?(\d{4})/);
+      if (!m) return "";
+      return (m[1] + m[2]).slice(0, 7);
+    }
+
+    function updateMessagePreview() {
+      const msg = templateMessage.value.trim();
+      if (msg) {
+        messagePreview.textContent = msg;
         messagePreview.classList.remove("message-placeholder");
       } else {
         messagePreview.textContent =
-          "メッセージを入力すると、ここにプレビューされます。";
+          "メッセージを入力すると、ここに縦書きでプレビューされます。";
         messagePreview.classList.add("message-placeholder");
       }
     }
 
-    toNameInput.addEventListener("input", updatePreview);
-    toAddressInput.addEventListener("input", updatePreview);
-    messageInput.addEventListener("input", updatePreview);
+    function updatePersonPreview() {
+      if (!recipients.length) {
+        frontName.textContent = "（CSV未読み込み）";
+        frontJob.textContent = "職業：ここに表示されます。";
+        frontAddress.textContent =
+          "住所を入力するとここに縦書きで表示されます。";
+        frontHistory.textContent = "昨年：― ／ 2年前：― ／ 3年前：―";
+        postcodeBoxes.forEach((b) => (b.textContent = ""));
+        currentPersonLabel.textContent = "";
+        prevBtn.disabled = true;
+        nextBtn.disabled = true;
+        updateMessagePreview();
+        return;
+      }
 
-    clearBtn.addEventListener("click", () => {
-      toNameInput.value = "";
-      toAddressInput.value = "";
-      messageInput.value = "";
-      updatePreview();
+      const p = recipients[currentIndex];
+      frontName.textContent = p.name || "（名前未設定）";
+      frontJob.textContent = p.job ? `職業：${p.job}` : "職業：";
+      frontAddress.textContent = p.address || "住所未設定";
+
+      const h1 = toHistoryMark(p.lastYear);
+      const h2 = toHistoryMark(p.twoYearsAgo);
+      const h3 = toHistoryMark(p.threeYearsAgo);
+      frontHistory.textContent = `昨年：${h1} ／ 2年前：${h2} ／ 3年前：${h3}`;
+
+      const digits = extractPostalDigits(p.address);
+      postcodeBoxes.forEach((box, idx) => {
+        box.textContent = digits[idx] || "";
+      });
+
+      currentPersonLabel.textContent = `現在：${currentIndex + 1} / ${
+        recipients.length
+      } 人目`;
+
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === recipients.length - 1;
+
+      updateMessagePreview();
+    }
+
+    csvInput.addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = e.target.result;
+        recipients = parseCsv(text);
+
+        if (!recipients.length) {
+          recordStatus.textContent =
+            "有効な行が見つかりませんでした。CSVの形式を確認してください。";
+          updatePersonPreview();
+          return;
+        }
+
+        currentIndex = 0;
+        recordStatus.textContent = `読み込み完了：${recipients.length}件`;
+        updatePersonPreview();
+      };
+      reader.readAsText(file, "UTF-8");
     });
 
-    sampleBtn.addEventListener("click", () => {
-      toNameInput.value = "村上 穣 様";
-      toAddressInput.value = "〒999-9999\n山形県米沢市〇〇町1-2-3";
-      messageInput.value =
-        "いつもありがとうございます。\nWebアプリ「Hagakino」のテストはがきです！";
-      updatePreview();
+    templateMessage.addEventListener("input", updateMessagePreview);
+
+    prevBtn.addEventListener("click", () => {
+      if (currentIndex > 0) {
+        currentIndex--;
+        updatePersonPreview();
+      }
     });
 
-    updatePreview();
+    nextBtn.addEventListener("click", () => {
+      if (currentIndex < recipients.length - 1) {
+        currentIndex++;
+        updatePersonPreview();
+      }
+    });
+
+    // 初期状態のプレビュー
+    updatePersonPreview();
   </script>
 </body>
 </html>
